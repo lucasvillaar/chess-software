@@ -1,0 +1,101 @@
+package es.ulpgc.is2.chess.backend.domain;
+
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+
+public class Board implements Iterable<Position> {
+    private final Piece[][] squares;
+
+    private Board() {
+        this.squares = new Piece[8][8];
+    }
+
+    public static Board createEmptyBoard() {
+        return new Board();
+    }
+
+    public static Board createInitialBoard() {
+        Board board = new Board();
+        board.setupBackRank(0, PieceColor.BLACK);
+        board.setupPawnRank(1, PieceColor.BLACK);
+        board.setupPawnRank(6, PieceColor.WHITE);
+        board.setupBackRank(7, PieceColor.WHITE);
+        return board;
+    }
+
+    private void setupBackRank(int row, PieceColor color) {
+        PieceType[] order = {
+                PieceType.ROOK, PieceType.KNIGHT, PieceType.BISHOP, PieceType.QUEEN,
+                PieceType.KING, PieceType.BISHOP, PieceType.KNIGHT, PieceType.ROOK
+        };
+        for (int col = 0; col < 8; col++) {
+            squares[row][col] = new Piece(order[col], color);
+        }
+    }
+
+    private void setupPawnRank(int row, PieceColor color) {
+        for (int col = 0; col < 8; col++) {
+            squares[row][col] = new Piece(PieceType.PAWN, color);
+        }
+    }
+
+    public Optional<Piece> pieceAt(Position position) {
+        return Optional.ofNullable(squares[position.row()][position.col()]);
+    }
+
+    public void setPiece(Position position, Piece piece) {
+        squares[position.row()][position.col()] = piece;
+    }
+
+    public void removePiece(Position position) {
+        squares[position.row()][position.col()] = null;
+    }
+
+    public boolean isPathClear(Position from, Position to) {
+        int dRow = Integer.compare(to.row(), from.row());
+        int dCol = Integer.compare(to.col(), from.col());
+        int currRow = from.row() + dRow;
+        int currCol = from.col() + dCol;
+
+        while (currRow != to.row() || currCol != to.col()) {
+            if (squares[currRow][currCol] != null) {
+                return false;
+            }
+            currRow += dRow;
+            currCol += dCol;
+        }
+        return true;
+    }
+
+    public String[][] toCodeMatrix() {
+        String[][] matrix = new String[8][8];
+        for (Position pos : this) {
+            Piece p = squares[pos.row()][pos.col()];
+            matrix[pos.row()][pos.col()] = (p != null) ? p.code() : "";
+        }
+        return matrix;
+    }
+
+    @Override
+    public Iterator<Position> iterator() {
+        return new Iterator<>() {
+            private int index = 0;
+
+            @Override
+            public boolean hasNext() {
+                return index < 64;
+            }
+
+            @Override
+            public Position next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                Position pos = new Position(index / 8, index % 8);
+                index++;
+                return pos;
+            }
+        };
+    }
+}
