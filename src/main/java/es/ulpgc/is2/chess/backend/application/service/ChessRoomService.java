@@ -2,60 +2,67 @@ package es.ulpgc.is2.chess.backend.application.service;
 
 import es.ulpgc.is2.chess.backend.application.dto.PlayerSessionDto;
 import es.ulpgc.is2.chess.backend.application.dto.RoomStateDto;
+import es.ulpgc.is2.chess.backend.application.port.in.GamePlayUseCase;
+import es.ulpgc.is2.chess.backend.application.port.in.RoomManagementUseCase;
+import es.ulpgc.is2.chess.backend.application.port.out.RoomRepository;
 import es.ulpgc.is2.chess.backend.domain.*;
 
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Objects;
 
-public class ChessRoomService {
-    // Diseño inicial acoplado: el servicio almacena directamente las salas en memoria
-    private final Map<String, Room> roomsById = new ConcurrentHashMap<>();
+public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase {
+    private final RoomRepository roomRepository;
 
+    public ChessRoomService(RoomRepository roomRepository) {
+        this.roomRepository = Objects.requireNonNull(roomRepository, "RoomRepository cannot be null");
+    }
+
+    @Override
     public PlayerSessionDto createRoom(String hostUsername) {
         User host = User.create(hostUsername);
         Room room = Room.createWithHost(host);
-        roomsById.put(room.id(), room);
+        roomRepository.save(room);
         return new PlayerSessionDto(host.id(), host.username(), PieceColor.WHITE.name(), RoomStateDto.fromDomain(room));
     }
 
+    @Override
     public PlayerSessionDto joinRoomByCode(String inviteCode, String guestUsername) {
         if (inviteCode == null || inviteCode.isBlank()) {
             throw new DomainException("Invite code is required");
         }
-        Room room = roomsById.values().stream()
-                .filter(r -> r.inviteCode().equalsIgnoreCase(inviteCode.trim()))
-                .findFirst()
+        Room room = roomRepository.findByInviteCode(inviteCode.trim())
                 .orElseThrow(() -> new DomainException("Room not found for code: " + inviteCode));
 
         User guest = User.create(guestUsername);
         room.join(guest);
+        roomRepository.save(room);
         return new PlayerSessionDto(guest.id(), guest.username(), PieceColor.BLACK.name(), RoomStateDto.fromDomain(room));
     }
 
+    @Override
     public RoomStateDto makeMove(String roomId, String playerId, String fromAlgebraic, String toAlgebraic) {
         Room room = findRoomOrThrow(roomId);
         Position from = Position.fromAlgebraic(fromAlgebraic);
         Position to = Position.fromAlgebraic(toAlgebraic);
         room.playMove(playerId, from, to);
+        roomRepository.save(room);
         return RoomStateDto.fromDomain(room);
     }
 
+    @Override
     public RoomStateDto getRoomState(String roomId) {
         return RoomStateDto.fromDomain(findRoomOrThrow(roomId));
     }
 
+    @Override
     public List<RoomStateDto> listAllRooms() {
-        return roomsById.values().stream()
+        return roomRepository.findAll().stream()
                 .map(RoomStateDto::fromDomain)
                 .toList();
     }
 
     private Room findRoomOrThrow(String roomId) {
-        Room room = roomsById.get(roomId);
-        if (room == null) {
-            throw new DomainException("Room not found: " + roomId);
-        }
-        return room;
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new DomainException("Room not found: " + roomId));
     }
 }
