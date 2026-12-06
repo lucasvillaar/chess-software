@@ -1,0 +1,47 @@
+package es.ulpgc.is2.chess.backend.application;
+
+import es.ulpgc.is2.chess.backend.application.dto.PlayerSessionDto;
+import es.ulpgc.is2.chess.backend.application.dto.RoomStateDto;
+import es.ulpgc.is2.chess.backend.application.service.ChessRoomService;
+import es.ulpgc.is2.chess.backend.domain.DomainException;
+import es.ulpgc.is2.chess.backend.domain.GameStatus;
+import es.ulpgc.is2.chess.backend.infrastructure.persistence.InMemoryRoomRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ChessRoomServiceTest {
+
+    private ChessRoomService service;
+
+    @BeforeEach
+    void setUp() {
+        // Inyectamos el adaptador en memoria sin modificar el caso de uso
+        service = new ChessRoomService(new InMemoryRoomRepository());
+    }
+
+    @Test
+    void shouldCreateJoinPlayAndRetrieveHistoryThroughUseCases() {
+        PlayerSessionDto hostSession = service.createRoom("Carlos");
+        String code = hostSession.room().inviteCode();
+        String roomId = hostSession.room().roomId();
+
+        PlayerSessionDto guestSession = service.joinRoomByCode(code, "Elena");
+        assertEquals(GameStatus.IN_PROGRESS.name(), guestSession.room().status());
+
+        RoomStateDto afterFirstMove = service.makeMove(roomId, hostSession.playerId(), "e2", "e4");
+        assertEquals(1, afterFirstMove.moves().size());
+        assertEquals("e2", afterFirstMove.moves().getFirst().from());
+        assertEquals("e4", afterFirstMove.moves().getFirst().to());
+
+        RoomStateDto queried = service.getRoomState(roomId);
+        assertEquals("BLACK", queried.currentTurn());
+        assertEquals(1, service.listAllRooms().size());
+    }
+
+    @Test
+    void shouldThrowDomainExceptionWhenJoiningWithUnknownCode() {
+        assertThrows(DomainException.class, () -> service.joinRoomByCode("ZZZZZZ", "Elena"));
+    }
+}
