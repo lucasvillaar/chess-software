@@ -1,28 +1,23 @@
-# Chess Software — Ingeniería del Software II (ULPGC)
+# Chess Software — Sistema de Salas de Ajedrez
 
-Aplicación cliente-servidor de ajedrez multijugador por salas desarrollada en Java aplicando **Arquitectura Hexagonal (Puertos y Adaptadores)**, principios **SOLID** y desarrollo incremental respaldado por pruebas automatizadas.
+Proyecto individual de **Ingeniería del Software II** (ULPGC).
 
----
+## Descripción
+Sistema cliente-servidor para la creación de salas de ajedrez, conexión entre jugadores mediante códigos de invitación y registro persistente de partidas, diseñado bajo **Arquitectura Hexagonal** tanto en backend como en frontend.
 
-## 1. Arquitectura del Sistema
+## Requisitos y entorno
+- **JDK:** Oracle OpenJDK 27
+- **Gestor de dependencias:** Maven 3.9+
+- **Rama principal:** `main`
 
-El proyecto está estructurado siguiendo **Arquitectura Hexagonal** para aislar completamente la lógica de negocio del ajedrez de los detalles tecnológicos de transporte (HTTP/JSON), persistencia (ficheros en disco) e interfaz gráfica (Swing):
-
+## Estructura actual del proyecto
 ```text
-es.ulpgc.is2.chess
-└── backend
-    ├── domain                         # Núcleo puro sin dependencias externas
-    │   ├── Piece, PieceType, PieceColor
-    │   ├── Position, Board (Iterable<Piece>), Move
-    │   ├── MoveValidator              # Reglas estándar de movimiento y turnos
-    │   ├── Game, GameStatus, User, Room
-    │   └── DomainException
-    ├── application                    # Casos de uso y contratos (Puertos)
-    │   ├── dto                        # RoomStateDto, PlayerSessionDto, MoveDto
-    │   ├── port.in                    # RoomManagementUseCase, GamePlayUseCase
-    │   ├── port.out                   # RoomRepository
-    │   └── service                    # ChessRoomService (Inversión de Dependencias)
-    ├── infrastructure                 # Adaptadores primarios y secundarios
-    │   ├── persistence                # InMemoryRoomRepository, JsonFileRoomRepository
-    │   └── web                        # ChessHttpServer (com.sun.net.httpserver.HttpServer)
-    └── BackendApplication             # Composition Root (ensamblaje e inyección)
+src/
+├── main/java/es/ulpgc/is2/chess/
+│   ├── backend/
+│   │   ├── domain/           # Entidades, objetos valor y reglas puras de ajedrez
+│   │   ├── application/      # DTOs y casos de uso de gestión de salas y partidas
+│   │   └── infrastructure/   # (En desarrollo) Adaptadores HTTP y de persistencia
+│   └── frontend/             # (En desarrollo) Interfaz gráfica y adaptador cliente
+└── test/java/es/ulpgc/is2/chess/
+    └── backend/domain/       # Pruebas unitarias del modelo de dominio
