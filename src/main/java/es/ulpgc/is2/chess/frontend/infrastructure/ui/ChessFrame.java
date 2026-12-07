@@ -101,7 +101,6 @@ public class ChessFrame extends JFrame {
         JPanel panel = new JPanel(new BorderLayout(12, 12));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        // Barra superior
         JPanel topBar = new JPanel(new BorderLayout());
         roomInfoLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
         turnStatusLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
@@ -110,12 +109,10 @@ public class ChessFrame extends JFrame {
         topBar.add(turnStatusLabel, BorderLayout.EAST);
         panel.add(topBar, BorderLayout.NORTH);
 
-        // Centro: tablero
         JPanel boardWrapper = new JPanel(new GridBagLayout());
         boardWrapper.add(boardPanel);
         panel.add(boardWrapper, BorderLayout.CENTER);
 
-        // Derecha: historial de movimientos
         JPanel sidePanel = new JPanel(new BorderLayout(6, 6));
         sidePanel.setPreferredSize(new Dimension(220, 0));
         sidePanel.add(new JLabel("Historial de Jugadas:"), BorderLayout.NORTH);
@@ -136,8 +133,8 @@ public class ChessFrame extends JFrame {
         lobbyStatusLabel.setText("Creando sala...");
         runAsync(
                 () -> gateway.createRoom(username),
-                createdSession -> enterGameRoom(createdSession),
-                err -> lobbyStatusLabel.setText(err)
+                this::enterGameRoom,
+                lobbyStatusLabel::setText
         );
     }
 
@@ -151,8 +148,8 @@ public class ChessFrame extends JFrame {
         lobbyStatusLabel.setText("Uniéndose a sala...");
         runAsync(
                 () -> gateway.joinRoom(code, username),
-                joinedSession -> enterGameRoom(joinedSession),
-                err -> lobbyStatusLabel.setText(err)
+                this::enterGameRoom,
+                lobbyStatusLabel::setText
         );
     }
 
