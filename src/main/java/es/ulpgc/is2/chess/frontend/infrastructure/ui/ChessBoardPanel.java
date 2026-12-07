@@ -25,15 +25,17 @@ public class ChessBoardPanel extends JPanel {
     }
 
     private void initializeSquares() {
-        Font pieceFont = new Font(Font.SANS_SERIF, Font.PLAIN, 36);
+        Font pieceFont = new Font("Segoe UI Symbol", Font.PLAIN, 36);
         for (int visualRow = 0; visualRow < 8; visualRow++) {
             for (int visualCol = 0; visualCol < 8; visualCol++) {
                 final int r = visualRow;
                 final int c = visualCol;
                 JButton btn = new JButton();
                 btn.setFont(pieceFont);
+                btn.setMargin(new Insets(0, 0, 0, 0));
                 btn.setFocusPainted(false);
                 btn.setBorderPainted(false);
+                btn.setContentAreaFilled(true);
                 btn.setOpaque(true);
                 btn.addActionListener(e -> handleSquareClick(r, c));
                 squareButtons[visualRow][visualCol] = btn;

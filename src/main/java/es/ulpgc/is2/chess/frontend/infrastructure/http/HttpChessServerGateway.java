@@ -1,6 +1,7 @@
 package es.ulpgc.is2.chess.frontend.infrastructure.http;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.ulpgc.is2.chess.frontend.application.model.ClientPlayerSession;
@@ -27,7 +28,8 @@ public class HttpChessServerGateway implements ChessServerGateway {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     @Override
@@ -42,7 +44,7 @@ public class HttpChessServerGateway implements ChessServerGateway {
 
     @Override
     public ClientRoomState getRoomState(String roomId) {
-        return get("/api/rooms/" + roomId, new TypeReference<>() {});
+        return get("/api/rooms/" + roomId, ClientRoomState.class);
     }
 
     @Override
@@ -58,6 +60,23 @@ public class HttpChessServerGateway implements ChessServerGateway {
     @Override
     public List<ClientRoomState> listRooms() {
         return get("/api/rooms", new TypeReference<>() {});
+    }
+
+    private <T> T get(String path, Class<T> responseType) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + path))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response);
+            return objectMapper.readValue(response.body(), responseType);
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new RuntimeException("Connection error with chess server: " + e.getMessage(), e);
+        }
     }
 
     private <T> T get(String path, TypeReference<T> responseType) {

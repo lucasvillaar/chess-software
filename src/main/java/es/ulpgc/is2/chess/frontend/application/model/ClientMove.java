@@ -4,5 +4,5 @@ public record ClientMove(
         String from,
         String to,
         String piece,
-        String captured
+        String capturedPiece
 ) {}
