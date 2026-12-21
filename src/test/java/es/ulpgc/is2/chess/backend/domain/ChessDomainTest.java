@@ -48,13 +48,13 @@ class ChessDomainTest {
     }
 
     @Test
-    void shouldFinishGameWhenKingIsCaptured() {
+    void shouldRejectMovesThatIgnoreACheck() {
         User alice = User.create("Alice");
         User bob = User.create("Bob");
         Room room = Room.createWithHost(alice);
         room.join(bob);
 
-        // Mate del Pastor con captura del rey
+        // Mate del Pastor
         room.playMove(alice.id(), Position.fromAlgebraic("e2"), Position.fromAlgebraic("e4"));
         room.playMove(bob.id(), Position.fromAlgebraic("e7"), Position.fromAlgebraic("e5"));
         room.playMove(alice.id(), Position.fromAlgebraic("d1"), Position.fromAlgebraic("h5"));
@@ -62,12 +62,9 @@ class ChessDomainTest {
         room.playMove(alice.id(), Position.fromAlgebraic("f1"), Position.fromAlgebraic("c4"));
         room.playMove(bob.id(), Position.fromAlgebraic("g8"), Position.fromAlgebraic("f6"));
         room.playMove(alice.id(), Position.fromAlgebraic("h5"), Position.fromAlgebraic("f7"));
-        room.playMove(bob.id(), Position.fromAlgebraic("d7"), Position.fromAlgebraic("d6"));
 
-        // Dama blanca captura al rey negro en e8
-        room.playMove(alice.id(), Position.fromAlgebraic("f7"), Position.fromAlgebraic("e8"));
-
-        assertEquals(GameStatus.FINISHED, room.game().status());
-        assertTrue(room.game().winner().contains("Alice"));
+        assertThrows(DomainException.class, () ->
+                room.playMove(bob.id(), Position.fromAlgebraic("d7"), Position.fromAlgebraic("d6"))
+        );
     }
 }

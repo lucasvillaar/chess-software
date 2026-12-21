@@ -52,6 +52,39 @@ public class Board implements Iterable<Position> {
         squares[position.row()][position.col()] = null;
     }
 
+    public boolean isEmpty(Position position) {
+        return pieceAt(position).isEmpty();
+    }
+
+    public boolean hasPieceOf(Position position, PieceColor color) {
+        return pieceAt(position).filter(piece -> piece.color() == color).isPresent();
+    }
+
+    public Optional<Position> findKing(PieceColor color) {
+        Piece king = new Piece(PieceType.KING, color);
+        for (Position position : this) {
+            if (pieceAt(position).filter(king::equals).isPresent()) {
+                return Optional.of(position);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public Board copy() {
+        Board copy = new Board();
+        for (Position position : this) {
+            copy.setPiece(position, squares[position.row()][position.col()]);
+        }
+        return copy;
+    }
+
+    public void movePiece(Position from, Position to) {
+        Piece piece = pieceAt(from)
+                .orElseThrow(() -> new IllegalArgumentException("No piece at " + from.toAlgebraic()));
+        removePiece(from);
+        setPiece(to, piece);
+    }
+
     public boolean isPathClear(Position from, Position to) {
         int dRow = Integer.compare(to.row(), from.row());
         int dCol = Integer.compare(to.col(), from.col());

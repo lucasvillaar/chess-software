@@ -47,15 +47,14 @@ public class Game {
         if (playerColor != currentTurn) {
             throw new DomainException("It is not " + playerColor + "'s turn");
         }
-        if (!validator.isValidMove(board, from, to, currentTurn)) {
+        if (!validator.isValidMove(board, moves, from, to, currentTurn)) {
             throw new DomainException("Invalid move from " + from.toAlgebraic() + " to " + to.toAlgebraic());
         }
 
         Piece movingPiece = board.pieceAt(from).orElseThrow();
         Piece capturedPiece = board.pieceAt(to).orElse(null);
 
-        board.removePiece(from);
-        board.setPiece(to, movingPiece);
+        board.movePiece(from, to);
 
         Move move = Move.of(from, to, movingPiece, capturedPiece);
         moves.add(move);
