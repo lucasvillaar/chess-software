@@ -3,8 +3,6 @@ package es.ulpgc.is2.chess.backend.infrastructure.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import es.ulpgc.is2.chess.backend.application.dto.PlayerSessionDto;
-import es.ulpgc.is2.chess.backend.application.dto.RoomStateDto;
 import es.ulpgc.is2.chess.backend.application.port.in.GameHistoryUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.GamePlayUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.RoomManagementUseCase;
@@ -18,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 
 public class ChessHttpServer {
@@ -25,6 +24,7 @@ public class ChessHttpServer {
     private final GamePlayUseCase gamePlay;
     private final GameHistoryUseCase gameHistory;
     private final ObjectMapper objectMapper;
+    private final List<Route> routes;
     private HttpServer server;
 
     public ChessHttpServer(RoomManagementUseCase roomManagement, GamePlayUseCase gamePlay,
@@ -33,6 +33,7 @@ public class ChessHttpServer {
         this.gamePlay = Objects.requireNonNull(gamePlay, "GamePlayUseCase cannot be null");
         this.gameHistory = Objects.requireNonNull(gameHistory, "GameHistoryUseCase cannot be null");
         this.objectMapper = new ObjectMapper();
+        this.routes = defineRoutes();
     }
 
     public int start(int port) throws IOException {
@@ -50,95 +51,50 @@ public class ChessHttpServer {
         }
     }
 
+    private List<Route> defineRoutes() {
+        return List.of(
+                Route.of("GET", "/api/rooms", 200, (exchange, id) -> roomManagement.listAllRooms()),
+                Route.of("POST", "/api/rooms", 201, (exchange, id) ->
+                        roomManagement.createRoom(readJson(exchange, CreateRoomRequest.class).username())),
+                Route.of("POST", "/api/rooms/join", 200, (exchange, id) -> {
+                    JoinRoomRequest request = readJson(exchange, JoinRoomRequest.class);
+                    return roomManagement.joinRoomByCode(request.inviteCode(), request.username());
+                }),
+                Route.of("GET", "/api/rooms/{roomId}", 200, (exchange, id) -> gamePlay.getRoomState(id)),
+                Route.of("GET", "/api/rooms/{roomId}/history", 200, (exchange, id) -> gameHistory.getHistory(id)),
+                Route.of("POST", "/api/rooms/{roomId}/moves", 200, (exchange, id) -> {
+                    MakeMoveRequest request = readJson(exchange, MakeMoveRequest.class);
+                    return gamePlay.makeMove(id, request.playerId(), request.from(), request.to(), request.promotion());
+                }),
+                Route.of("POST", "/api/rooms/{roomId}/resign", 200, (exchange, id) ->
+                        gamePlay.resign(id, readJson(exchange, ResignRequest.class).playerId()))
+        );
+    }
+
     private void handleRoomsEndpoint(HttpExchange exchange) throws IOException {
         try {
-            String method = exchange.getRequestMethod();
-            String path = exchange.getRequestURI().getPath();
-
-            // Normalizar barra final si no es la raíz
-            if (path.length() > 1 && path.endsWith("/")) {
-                path = path.substring(0, path.length() - 1);
-            }
-
-            if ("/api/rooms".equals(path)) {
-                if ("GET".equalsIgnoreCase(method)) {
-                    List<RoomStateDto> rooms = roomManagement.listAllRooms();
-                    sendJson(exchange, 200, rooms);
-                    return;
-                }
-                if ("POST".equalsIgnoreCase(method)) {
-                    CreateRoomRequest req = readJson(exchange, CreateRoomRequest.class);
-                    PlayerSessionDto session = roomManagement.createRoom(req.username());
-                    sendJson(exchange, 201, session);
-                    return;
-                }
-                sendMethodNotAllowed(exchange);
-                return;
-            }
-
-            if ("/api/rooms/join".equals(path)) {
-                if ("POST".equalsIgnoreCase(method)) {
-                    JoinRoomRequest req = readJson(exchange, JoinRoomRequest.class);
-                    PlayerSessionDto session = roomManagement.joinRoomByCode(req.inviteCode(), req.username());
-                    sendJson(exchange, 200, session);
-                    return;
-                }
-                sendMethodNotAllowed(exchange);
-                return;
-            }
-
-            String prefix = "/api/rooms/";
-            if (path.startsWith(prefix)) {
-                String remainder = path.substring(prefix.length());
-                String[] segments = remainder.split("/");
-
-                if (segments.length == 1 && !segments[0].isBlank()) {
-                    if ("GET".equalsIgnoreCase(method)) {
-                        RoomStateDto room = gamePlay.getRoomState(segments[0]);
-                        sendJson(exchange, 200, room);
-                        return;
-                    }
-                    sendMethodNotAllowed(exchange);
-                    return;
-                }
-
-                if (segments.length == 2 && "moves".equals(segments[1])) {
-                    if ("POST".equalsIgnoreCase(method)) {
-                        MakeMoveRequest req = readJson(exchange, MakeMoveRequest.class);
-                        RoomStateDto updated = gamePlay.makeMove(segments[0], req.playerId(), req.from(), req.to(), req.promotion());
-                        sendJson(exchange, 200, updated);
-                        return;
-                    }
-                    sendMethodNotAllowed(exchange);
-                    return;
-                }
-
-                if (segments.length == 2 && "history".equals(segments[1])) {
-                    if ("GET".equalsIgnoreCase(method)) {
-                        sendJson(exchange, 200, gameHistory.getHistory(segments[0]));
-                        return;
-                    }
-                    sendMethodNotAllowed(exchange);
-                    return;
-                }
-
-                if (segments.length == 2 && "resign".equals(segments[1])) {
-                    if ("POST".equalsIgnoreCase(method)) {
-                        ResignRequest req = readJson(exchange, ResignRequest.class);
-                        sendJson(exchange, 200, gamePlay.resign(segments[0], req.playerId()));
-                        return;
-                    }
-                    sendMethodNotAllowed(exchange);
-                    return;
-                }
-            }
-
-            sendJson(exchange, 404, Map.of("error", "Endpoint not found"));
+            dispatch(exchange, exchange.getRequestURI().getPath().replaceAll("/+$", ""));
         } catch (DomainException | IllegalArgumentException e) {
-            sendJson(exchange, 400, Map.of("error", e.getMessage()));
+            sendError(exchange, 400, e.getMessage());
         } catch (Exception e) {
-            sendJson(exchange, 500, Map.of("error", "Internal server error: " + e.getMessage()));
+            sendError(exchange, 500, "Internal server error: " + e.getMessage());
         }
+    }
+
+    private void dispatch(HttpExchange exchange, String path) throws IOException {
+        List<Route> candidates = routes.stream().filter(route -> route.matchesPath(path)).toList();
+        if (candidates.isEmpty()) {
+            sendError(exchange, 404, "Endpoint not found");
+            return;
+        }
+        Optional<Route> route = candidates.stream()
+                .filter(candidate -> candidate.matchesMethod(exchange.getRequestMethod()))
+                .findFirst();
+        if (route.isEmpty()) {
+            sendError(exchange, 405, "Method not allowed");
+            return;
+        }
+        sendJson(exchange, route.get().successStatus(), route.get().invoke(exchange, path));
     }
 
     private <T> T readJson(HttpExchange exchange, Class<T> type) throws IOException {
@@ -160,12 +116,12 @@ public class ChessHttpServer {
         }
     }
 
-    private void sendMethodNotAllowed(HttpExchange exchange) throws IOException {
-        sendJson(exchange, 405, Map.of("error", "Method not allowed"));
+    private void sendError(HttpExchange exchange, int statusCode, String message) throws IOException {
+        sendJson(exchange, statusCode, Map.of("error", message));
     }
 
     private record CreateRoomRequest(String username) {}
     private record JoinRoomRequest(String inviteCode, String username) {}
-    private record ResignRequest(String playerId) {}
     private record MakeMoveRequest(String playerId, String from, String to, String promotion) {}
+    private record ResignRequest(String playerId) {}
 }
