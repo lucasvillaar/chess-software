@@ -33,7 +33,7 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
             throw new DomainException("Invite code is required");
         }
         Room room = roomRepository.findByInviteCode(inviteCode.trim())
-                .orElseThrow(() -> new DomainException("Room not found for code: " + inviteCode));
+                .orElseThrow(() -> new RoomNotFoundException("Room not found for code: " + inviteCode));
 
         User guest = User.create(guestUsername);
         room.join(guest);
@@ -79,6 +79,6 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
 
     private Room findRoomOrThrow(String roomId) {
         return roomRepository.findById(roomId)
-                .orElseThrow(() -> new DomainException("Room not found: " + roomId));
+                .orElseThrow(() -> new RoomNotFoundException("Room not found: " + roomId));
     }
 }

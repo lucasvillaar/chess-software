@@ -79,4 +79,21 @@ class ChessHttpServerTest {
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
+
+    @Test
+    void shouldReportErrorsWithMeaningfulStatusCodes() throws Exception {
+        assertEquals(400, postJson("/api/rooms", "{not json").statusCode());
+        assertEquals(400, postJson("/api/rooms", "null").statusCode());
+        assertEquals(400, postJson("/api/rooms", "{}").statusCode());
+        assertEquals(404, postJson("/api/rooms/join", "{\"inviteCode\":\"ZZZZZZ\",\"username\":\"Luis\"}").statusCode());
+        assertEquals(404, get("/api/rooms/unknown").statusCode());
+        assertEquals(404, get("/api/rooms/unknown/history").statusCode());
+        assertEquals(404, get("/api/rooms/unknown/other").statusCode());
+        assertEquals(405, get("/api/rooms/unknown/moves").statusCode());
+    }
+
+    private HttpResponse<String> get(String path) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).GET().build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
 }

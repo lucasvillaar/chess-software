@@ -1,11 +1,13 @@
 package es.ulpgc.is2.chess.backend.infrastructure.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import es.ulpgc.is2.chess.backend.application.port.in.GameHistoryUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.GamePlayUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.RoomManagementUseCase;
+import es.ulpgc.is2.chess.backend.application.service.RoomNotFoundException;
 import es.ulpgc.is2.chess.backend.domain.DomainException;
 
 import java.io.IOException;
@@ -74,6 +76,10 @@ public class ChessHttpServer {
     private void handleRoomsEndpoint(HttpExchange exchange) throws IOException {
         try {
             dispatch(exchange, exchange.getRequestURI().getPath().replaceAll("/+$", ""));
+        } catch (RoomNotFoundException e) {
+            sendError(exchange, 404, e.getMessage());
+        } catch (JsonProcessingException e) {
+            sendError(exchange, 400, "Malformed JSON body");
         } catch (DomainException | IllegalArgumentException e) {
             sendError(exchange, 400, e.getMessage());
         } catch (Exception e) {
@@ -103,7 +109,11 @@ public class ChessHttpServer {
             if (body.length == 0) {
                 throw new IllegalArgumentException("Request body cannot be empty");
             }
-            return objectMapper.readValue(body, type);
+            T request = objectMapper.readValue(body, type);
+            if (request == null) {
+                throw new IllegalArgumentException("Request body cannot be null");
+            }
+            return request;
         }
     }
 
