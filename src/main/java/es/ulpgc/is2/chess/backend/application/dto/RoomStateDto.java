@@ -10,6 +10,8 @@ public record RoomStateDto(
         String blackPlayer,
         String status,
         String currentTurn,
+        boolean check,
+        String result,
         String winner,
         String[][] board,
         List<MoveDto> moves
@@ -22,6 +24,8 @@ public record RoomStateDto(
                 room.blackPlayer().map(u -> u.username()).orElse(null),
                 room.game().status().name(),
                 room.game().currentTurn().name(),
+                room.game().isCheck(),
+                room.game().result() != null ? room.game().result().name() : null,
                 room.game().winner(),
                 room.game().board().toCodeMatrix(),
                 room.game().moves().stream().map(MoveDto::fromDomain).toList()

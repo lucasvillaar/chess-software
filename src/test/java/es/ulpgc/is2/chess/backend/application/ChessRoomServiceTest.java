@@ -44,4 +44,19 @@ class ChessRoomServiceTest {
     void shouldThrowDomainExceptionWhenJoiningWithUnknownCode() {
         assertThrows(DomainException.class, () -> service.joinRoomByCode("ZZZZZZ", "Elena"));
     }
+
+    @Test
+    void shouldExposeCheckAndResultInTheRoomState() {
+        PlayerSessionDto white = service.createRoom("Carlos");
+        PlayerSessionDto black = service.joinRoomByCode(white.room().inviteCode(), "Elena");
+        String roomId = white.room().roomId();
+
+        service.makeMove(roomId, white.playerId(), "f2", "f3", null);
+        service.makeMove(roomId, black.playerId(), "e7", "e5", null);
+        service.makeMove(roomId, white.playerId(), "g2", "g4", null);
+        RoomStateDto mate = service.makeMove(roomId, black.playerId(), "d8", "h4", null);
+
+        assertTrue(mate.check());
+        assertEquals("CHECKMATE", mate.result());
+    }
 }
