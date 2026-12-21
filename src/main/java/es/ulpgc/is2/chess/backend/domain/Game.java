@@ -110,6 +110,18 @@ public class Game {
         this.winner = winner;
     }
 
+    public List<Board> replay() {
+        List<Board> positions = new ArrayList<>();
+        Board current = Board.createInitialBoard();
+        positions.add(current);
+        for (Move move : moves) {
+            current = current.copy();
+            current.apply(move);
+            positions.add(current);
+        }
+        return positions;
+    }
+
     public boolean isCheck() {
         return validator.isInCheck(board, currentTurn);
     }

@@ -27,7 +27,7 @@ class ChessHttpServerTest {
     @BeforeEach
     void setUp() throws IOException {
         ChessRoomService service = new ChessRoomService(new InMemoryRoomRepository());
-        server = new ChessHttpServer(service, service);
+        server = new ChessHttpServer(service, service, service);
         int port = server.start(0); // Puerto efímero libre para evitar colisiones
         baseUrl = "http://localhost:" + port;
         client = HttpClient.newHttpClient();

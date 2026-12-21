@@ -1,7 +1,9 @@
 package es.ulpgc.is2.chess.backend.application.service;
 
+import es.ulpgc.is2.chess.backend.application.dto.GameHistoryDto;
 import es.ulpgc.is2.chess.backend.application.dto.PlayerSessionDto;
 import es.ulpgc.is2.chess.backend.application.dto.RoomStateDto;
+import es.ulpgc.is2.chess.backend.application.port.in.GameHistoryUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.GamePlayUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.RoomManagementUseCase;
 import es.ulpgc.is2.chess.backend.application.port.out.RoomRepository;
@@ -10,7 +12,7 @@ import es.ulpgc.is2.chess.backend.domain.*;
 import java.util.List;
 import java.util.Objects;
 
-public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase {
+public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase, GameHistoryUseCase {
     private final RoomRepository roomRepository;
 
     public ChessRoomService(RoomRepository roomRepository) {
@@ -61,6 +63,11 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase 
     @Override
     public RoomStateDto getRoomState(String roomId) {
         return RoomStateDto.fromDomain(findRoomOrThrow(roomId));
+    }
+
+    @Override
+    public GameHistoryDto getHistory(String roomId) {
+        return GameHistoryDto.fromDomain(findRoomOrThrow(roomId));
     }
 
     @Override

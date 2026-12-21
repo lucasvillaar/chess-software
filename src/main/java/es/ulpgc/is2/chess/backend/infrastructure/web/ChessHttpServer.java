@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import es.ulpgc.is2.chess.backend.application.dto.PlayerSessionDto;
 import es.ulpgc.is2.chess.backend.application.dto.RoomStateDto;
+import es.ulpgc.is2.chess.backend.application.port.in.GameHistoryUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.GamePlayUseCase;
 import es.ulpgc.is2.chess.backend.application.port.in.RoomManagementUseCase;
 import es.ulpgc.is2.chess.backend.domain.DomainException;
@@ -22,12 +23,15 @@ import java.util.concurrent.Executors;
 public class ChessHttpServer {
     private final RoomManagementUseCase roomManagement;
     private final GamePlayUseCase gamePlay;
+    private final GameHistoryUseCase gameHistory;
     private final ObjectMapper objectMapper;
     private HttpServer server;
 
-    public ChessHttpServer(RoomManagementUseCase roomManagement, GamePlayUseCase gamePlay) {
+    public ChessHttpServer(RoomManagementUseCase roomManagement, GamePlayUseCase gamePlay,
+                           GameHistoryUseCase gameHistory) {
         this.roomManagement = Objects.requireNonNull(roomManagement, "RoomManagementUseCase cannot be null");
         this.gamePlay = Objects.requireNonNull(gamePlay, "GamePlayUseCase cannot be null");
+        this.gameHistory = Objects.requireNonNull(gameHistory, "GameHistoryUseCase cannot be null");
         this.objectMapper = new ObjectMapper();
     }
 
@@ -103,6 +107,15 @@ public class ChessHttpServer {
                         MakeMoveRequest req = readJson(exchange, MakeMoveRequest.class);
                         RoomStateDto updated = gamePlay.makeMove(segments[0], req.playerId(), req.from(), req.to(), req.promotion());
                         sendJson(exchange, 200, updated);
+                        return;
+                    }
+                    sendMethodNotAllowed(exchange);
+                    return;
+                }
+
+                if (segments.length == 2 && "history".equals(segments[1])) {
+                    if ("GET".equalsIgnoreCase(method)) {
+                        sendJson(exchange, 200, gameHistory.getHistory(segments[0]));
                         return;
                     }
                     sendMethodNotAllowed(exchange);

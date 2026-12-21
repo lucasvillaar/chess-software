@@ -72,4 +72,18 @@ class ChessRoomServiceTest {
         assertEquals("RESIGNATION", finished.result());
         assertEquals("Elena (BLACK)", finished.winner());
     }
+
+    @Test
+    void shouldReplayTheRecordedGameMoveByMove() {
+        PlayerSessionDto white = service.createRoom("Carlos");
+        service.joinRoomByCode(white.room().inviteCode(), "Elena");
+        service.makeMove(white.room().roomId(), white.playerId(), "e2", "e4", null);
+
+        var history = service.getHistory(white.room().roomId());
+
+        assertEquals(2, history.positions().size());
+        assertEquals("wP", history.positions().getFirst()[6][4]);
+        assertEquals("", history.positions().getLast()[6][4]);
+        assertEquals("wP", history.positions().getLast()[4][4]);
+    }
 }

@@ -18,7 +18,7 @@ public class BackendApplication {
 
         RoomRepository repository = new JsonFileRoomRepository(storagePath);
         ChessRoomService chessService = new ChessRoomService(repository);
-        ChessHttpServer httpServer = new ChessHttpServer(chessService, chessService);
+        ChessHttpServer httpServer = new ChessHttpServer(chessService, chessService, chessService);
 
         int boundPort = httpServer.start(port);
         System.out.println("Chess Backend HTTP Server running on http://localhost:" + boundPort);
