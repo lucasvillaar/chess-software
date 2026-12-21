@@ -108,6 +108,16 @@ public class ChessHttpServer {
                     sendMethodNotAllowed(exchange);
                     return;
                 }
+
+                if (segments.length == 2 && "resign".equals(segments[1])) {
+                    if ("POST".equalsIgnoreCase(method)) {
+                        ResignRequest req = readJson(exchange, ResignRequest.class);
+                        sendJson(exchange, 200, gamePlay.resign(segments[0], req.playerId()));
+                        return;
+                    }
+                    sendMethodNotAllowed(exchange);
+                    return;
+                }
             }
 
             sendJson(exchange, 404, Map.of("error", "Endpoint not found"));
@@ -143,5 +153,6 @@ public class ChessHttpServer {
 
     private record CreateRoomRequest(String username) {}
     private record JoinRoomRequest(String inviteCode, String username) {}
+    private record ResignRequest(String playerId) {}
     private record MakeMoveRequest(String playerId, String from, String to, String promotion) {}
 }

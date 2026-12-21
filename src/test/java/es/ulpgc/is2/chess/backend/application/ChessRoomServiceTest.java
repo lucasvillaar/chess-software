@@ -59,4 +59,17 @@ class ChessRoomServiceTest {
         assertTrue(mate.check());
         assertEquals("CHECKMATE", mate.result());
     }
+
+    @Test
+    void shouldGiveVictoryToTheOpponentWhenAPlayerResigns() {
+        PlayerSessionDto white = service.createRoom("Carlos");
+        String roomId = white.room().roomId();
+        assertThrows(DomainException.class, () -> service.resign(roomId, white.playerId()));
+
+        service.joinRoomByCode(white.room().inviteCode(), "Elena");
+        RoomStateDto finished = service.resign(roomId, white.playerId());
+
+        assertEquals("RESIGNATION", finished.result());
+        assertEquals("Elena (BLACK)", finished.winner());
+    }
 }

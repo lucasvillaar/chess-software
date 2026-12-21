@@ -58,6 +58,14 @@ public class Room {
         return game.applyMove(from, to, promotion, color, playerOf(color).username());
     }
 
+    public void resign(String playerId) {
+        PieceColor opponent = colorOf(playerId).opposite();
+        if (blackPlayer == null) {
+            throw new DomainException("Cannot resign before an opponent joins");
+        }
+        game.resign(opponent, playerOf(opponent).username());
+    }
+
     private User playerOf(PieceColor color) {
         return color == PieceColor.WHITE ? whitePlayer : blackPlayer;
     }

@@ -44,9 +44,7 @@ public class Game {
 
     public Move applyMove(Position from, Position to, PieceType promotion,
                           PieceColor playerColor, String playerName) {
-        if (status != GameStatus.IN_PROGRESS) {
-            throw new DomainException("Game is not in progress (current status: " + status + ")");
-        }
+        requireInProgress();
         if (playerColor != currentTurn) {
             throw new DomainException("It is not " + playerColor + "'s turn");
         }
@@ -62,8 +60,23 @@ public class Game {
         moves.add(move);
 
         currentTurn = currentTurn.opposite();
-        finishIfNoLegalMoves(playerName + " (" + playerColor + ")");
+        finishIfNoLegalMoves(describe(playerName, playerColor));
         return move;
+    }
+
+    public void resign(PieceColor opponentColor, String opponentName) {
+        requireInProgress();
+        finish(GameResult.RESIGNATION, describe(opponentName, opponentColor));
+    }
+
+    private void requireInProgress() {
+        if (status != GameStatus.IN_PROGRESS) {
+            throw new DomainException("Game is not in progress (current status: " + status + ")");
+        }
+    }
+
+    private static String describe(String playerName, PieceColor color) {
+        return playerName + " (" + color + ")";
     }
 
     private PieceType promotionFor(Piece piece, Position to, PieceType requested) {

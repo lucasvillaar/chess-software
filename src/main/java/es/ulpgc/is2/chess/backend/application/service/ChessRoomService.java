@@ -51,6 +51,14 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase 
     }
 
     @Override
+    public RoomStateDto resign(String roomId, String playerId) {
+        Room room = findRoomOrThrow(roomId);
+        room.resign(playerId);
+        roomRepository.save(room);
+        return RoomStateDto.fromDomain(room);
+    }
+
+    @Override
     public RoomStateDto getRoomState(String roomId) {
         return RoomStateDto.fromDomain(findRoomOrThrow(roomId));
     }
