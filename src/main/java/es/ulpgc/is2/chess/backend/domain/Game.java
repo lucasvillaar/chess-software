@@ -14,15 +14,16 @@ public class Game {
     private final Instant createdAt;
     private PieceColor currentTurn;
     private GameStatus status;
+    private GameResult result;
     private String winner;
 
     public Game() {
         this(UUID.randomUUID().toString(), Board.createInitialBoard(), new ArrayList<>(),
-                Instant.now(), PieceColor.WHITE, GameStatus.WAITING_FOR_PLAYER, null);
+                Instant.now(), PieceColor.WHITE, GameStatus.WAITING_FOR_PLAYER, null, null);
     }
 
     public Game(String id, Board board, List<Move> moves, Instant createdAt,
-                PieceColor currentTurn, GameStatus status, String winner) {
+                PieceColor currentTurn, GameStatus status, GameResult result, String winner) {
         this.id = id;
         this.board = board;
         this.validator = new MoveValidator();
@@ -30,6 +31,7 @@ public class Game {
         this.createdAt = createdAt;
         this.currentTurn = currentTurn;
         this.status = status;
+        this.result = result;
         this.winner = winner;
     }
 
@@ -59,13 +61,30 @@ public class Game {
         Move move = Move.of(from, to, movingPiece, capturedPiece);
         moves.add(move);
 
-        if (capturedPiece != null && capturedPiece.type() == PieceType.KING) {
-            this.status = GameStatus.FINISHED;
-            this.winner = playerName + " (" + playerColor + ")";
-        } else {
-            this.currentTurn = currentTurn.opposite();
-        }
+        currentTurn = currentTurn.opposite();
+        finishIfNoLegalMoves(playerName + " (" + playerColor + ")");
         return move;
+    }
+
+    private void finishIfNoLegalMoves(String lastPlayer) {
+        if (validator.hasLegalMoves(board, moves, currentTurn)) {
+            return;
+        }
+        if (isCheck()) {
+            finish(GameResult.CHECKMATE, lastPlayer);
+        } else {
+            finish(GameResult.STALEMATE, null);
+        }
+    }
+
+    private void finish(GameResult result, String winner) {
+        this.status = GameStatus.FINISHED;
+        this.result = result;
+        this.winner = winner;
+    }
+
+    public boolean isCheck() {
+        return validator.isInCheck(board, currentTurn);
     }
 
     public String id() { return id; }
@@ -74,5 +93,6 @@ public class Game {
     public Instant createdAt() { return createdAt; }
     public PieceColor currentTurn() { return currentTurn; }
     public GameStatus status() { return status; }
+    public GameResult result() { return result; }
     public String winner() { return winner; }
 }

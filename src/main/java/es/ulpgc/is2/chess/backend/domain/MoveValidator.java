@@ -20,6 +20,20 @@ public class MoveValidator {
         return attackDetector.isInCheck(board, color);
     }
 
+    public boolean hasLegalMoves(Board board, List<Move> history, PieceColor color) {
+        for (Position from : board) {
+            if (!board.hasPieceOf(from, color)) {
+                continue;
+            }
+            for (Position to : board) {
+                if (isValidMove(board, history, from, to, color)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private boolean exposesOwnKing(Board board, Position from, Position to, PieceColor color) {
         Board next = board.copy();
         next.movePiece(from, to);

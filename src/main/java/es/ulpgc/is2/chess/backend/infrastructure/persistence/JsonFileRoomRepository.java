@@ -136,6 +136,7 @@ public class JsonFileRoomRepository implements RoomRepository {
                         game.createdAt().toString(),
                         game.currentTurn().name(),
                         game.status().name(),
+                        game.result() != null ? game.result().name() : null,
                         game.winner()
                 )
         );
@@ -178,6 +179,7 @@ public class JsonFileRoomRepository implements RoomRepository {
                 Instant.parse(sg.createdAt()),
                 PieceColor.valueOf(sg.currentTurn()),
                 GameStatus.valueOf(sg.status()),
+                sg.result() != null ? GameResult.valueOf(sg.result()) : null,
                 sg.winner()
         );
 
@@ -200,6 +202,6 @@ public class JsonFileRoomRepository implements RoomRepository {
 
     private record StoredRoom(String id, String inviteCode, StoredUser whitePlayer, StoredUser blackPlayer, StoredGame game) {}
     private record StoredUser(String id, String username) {}
-    private record StoredGame(String id, String[][] board, List<StoredMove> moves, String createdAt, String currentTurn, String status, String winner) {}
+    private record StoredGame(String id, String[][] board, List<StoredMove> moves, String createdAt, String currentTurn, String status, String result, String winner) {}
     private record StoredMove(String from, String to, String movedType, String movedColor, String capturedType, String capturedColor, String timestamp) {}
 }
