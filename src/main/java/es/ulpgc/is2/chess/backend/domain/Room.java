@@ -50,13 +50,16 @@ public class Room {
     }
 
     public Move playMove(String playerId, Position from, Position to) {
-        if (whitePlayer.id().equals(playerId)) {
-            return game.applyMove(from, to, PieceColor.WHITE, whitePlayer.username());
-        }
-        if (blackPlayer != null && blackPlayer.id().equals(playerId)) {
-            return game.applyMove(from, to, PieceColor.BLACK, blackPlayer.username());
-        }
-        throw new DomainException("User does not belong to this room");
+        return playMove(playerId, from, to, null);
+    }
+
+    public Move playMove(String playerId, Position from, Position to, PieceType promotion) {
+        PieceColor color = colorOf(playerId);
+        return game.applyMove(from, to, promotion, color, playerOf(color).username());
+    }
+
+    private User playerOf(PieceColor color) {
+        return color == PieceColor.WHITE ? whitePlayer : blackPlayer;
     }
 
     public PieceColor colorOf(String playerId) {

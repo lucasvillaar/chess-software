@@ -7,6 +7,7 @@ public record MoveDto(
         String to,
         String piece,
         String capturedPiece,
+        String promotion,
         String timestamp
 ) {
     public static MoveDto fromDomain(Move move) {
@@ -15,6 +16,7 @@ public record MoveDto(
                 move.to().toAlgebraic(),
                 move.movedPiece().code(),
                 move.capturedPiece() != null ? move.capturedPiece().code() : null,
+                move.promotion() != null ? move.promotion().symbol() : null,
                 move.timestamp().toString()
         );
     }

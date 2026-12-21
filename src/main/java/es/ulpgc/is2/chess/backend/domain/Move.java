@@ -3,7 +3,8 @@ package es.ulpgc.is2.chess.backend.domain;
 import java.time.Instant;
 import java.util.Objects;
 
-public record Move(Position from, Position to, Piece movedPiece, Piece capturedPiece, Instant timestamp) {
+public record Move(Position from, Position to, Piece movedPiece, Piece capturedPiece,
+                   PieceType promotion, Instant timestamp) {
     public Move {
         Objects.requireNonNull(from, "Origin position cannot be null");
         Objects.requireNonNull(to, "Destination position cannot be null");
@@ -14,7 +15,7 @@ public record Move(Position from, Position to, Piece movedPiece, Piece capturedP
         }
     }
 
-    public static Move of(Position from, Position to, Piece movedPiece, Piece capturedPiece) {
-        return new Move(from, to, movedPiece, capturedPiece, Instant.now());
+    public static Move of(Position from, Position to, Piece movedPiece, Piece capturedPiece, PieceType promotion) {
+        return new Move(from, to, movedPiece, capturedPiece, promotion, Instant.now());
     }
 }

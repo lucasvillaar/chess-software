@@ -8,6 +8,11 @@ public record Piece(PieceType type, PieceColor color) {
         Objects.requireNonNull(color, "Piece color cannot be null");
     }
 
+    public static Piece fromCode(String code) {
+        PieceColor color = code.startsWith("w") ? PieceColor.WHITE : PieceColor.BLACK;
+        return new Piece(PieceType.fromSymbol(code.substring(1)), color);
+    }
+
     public String code() {
         String prefix = (color == PieceColor.WHITE) ? "w" : "b";
         return prefix + type.symbol();

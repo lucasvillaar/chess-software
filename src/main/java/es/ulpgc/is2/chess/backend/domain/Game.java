@@ -42,7 +42,8 @@ public class Game {
         this.status = GameStatus.IN_PROGRESS;
     }
 
-    public Move applyMove(Position from, Position to, PieceColor playerColor, String playerName) {
+    public Move applyMove(Position from, Position to, PieceType promotion,
+                          PieceColor playerColor, String playerName) {
         if (status != GameStatus.IN_PROGRESS) {
             throw new DomainException("Game is not in progress (current status: " + status + ")");
         }
@@ -56,14 +57,27 @@ public class Game {
         Piece movingPiece = board.pieceAt(from).orElseThrow();
         Piece capturedPiece = board.pieceAt(to).orElse(null);
 
-        board.movePiece(from, to);
-
-        Move move = Move.of(from, to, movingPiece, capturedPiece);
+        Move move = Move.of(from, to, movingPiece, capturedPiece, promotionFor(movingPiece, to, promotion));
+        board.apply(move);
         moves.add(move);
 
         currentTurn = currentTurn.opposite();
         finishIfNoLegalMoves(playerName + " (" + playerColor + ")");
         return move;
+    }
+
+    private PieceType promotionFor(Piece piece, Position to, PieceType requested) {
+        boolean reachesLastRow = to.row() == piece.color().opposite().homeRow();
+        if (piece.type() != PieceType.PAWN || !reachesLastRow) {
+            return null;
+        }
+        if (requested == null) {
+            return PieceType.QUEEN;
+        }
+        if (!requested.isPromotable()) {
+            throw new DomainException("A pawn cannot be promoted to " + requested);
+        }
+        return requested;
     }
 
     private void finishIfNoLegalMoves(String lastPlayer) {

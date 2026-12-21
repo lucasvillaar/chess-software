@@ -40,11 +40,12 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase 
     }
 
     @Override
-    public RoomStateDto makeMove(String roomId, String playerId, String fromAlgebraic, String toAlgebraic) {
+    public RoomStateDto makeMove(String roomId, String playerId, String fromAlgebraic, String toAlgebraic, String promotion) {
         Room room = findRoomOrThrow(roomId);
         Position from = Position.fromAlgebraic(fromAlgebraic);
         Position to = Position.fromAlgebraic(toAlgebraic);
-        room.playMove(playerId, from, to);
+        PieceType promotionType = promotion != null ? PieceType.fromSymbol(promotion) : null;
+        room.playMove(playerId, from, to, promotionType);
         roomRepository.save(room);
         return RoomStateDto.fromDomain(room);
     }

@@ -14,6 +14,19 @@ public enum PieceType {
         this.symbol = symbol;
     }
 
+    public static PieceType fromSymbol(String symbol) {
+        for (PieceType type : values()) {
+            if (type.symbol.equalsIgnoreCase(symbol)) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("Unknown piece symbol: " + symbol);
+    }
+
+    public boolean isPromotable() {
+        return this != KING && this != PAWN;
+    }
+
     public String symbol() {
         return symbol;
     }

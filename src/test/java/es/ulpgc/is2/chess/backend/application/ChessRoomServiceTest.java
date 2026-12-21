@@ -30,7 +30,7 @@ class ChessRoomServiceTest {
         PlayerSessionDto guestSession = service.joinRoomByCode(code, "Elena");
         assertEquals(GameStatus.IN_PROGRESS.name(), guestSession.room().status());
 
-        RoomStateDto afterFirstMove = service.makeMove(roomId, hostSession.playerId(), "e2", "e4");
+        RoomStateDto afterFirstMove = service.makeMove(roomId, hostSession.playerId(), "e2", "e4", null);
         assertEquals(1, afterFirstMove.moves().size());
         assertEquals("e2", afterFirstMove.moves().getFirst().from());
         assertEquals("e4", afterFirstMove.moves().getFirst().to());

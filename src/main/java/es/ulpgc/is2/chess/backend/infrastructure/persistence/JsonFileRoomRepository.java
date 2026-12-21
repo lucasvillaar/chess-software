@@ -120,6 +120,7 @@ public class JsonFileRoomRepository implements RoomRepository {
                         m.movedPiece().color().name(),
                         m.capturedPiece() != null ? m.capturedPiece().type().name() : null,
                         m.capturedPiece() != null ? m.capturedPiece().color().name() : null,
+                        m.promotion() != null ? m.promotion().name() : null,
                         m.timestamp().toString()
                 ))
                 .toList();
@@ -155,7 +156,7 @@ public class JsonFileRoomRepository implements RoomRepository {
             for (int col = 0; col < 8; col++) {
                 String code = matrix[row][col];
                 if (code != null && !code.isBlank()) {
-                    board.setPiece(new Position(row, col), parsePieceCode(code));
+                    board.setPiece(new Position(row, col), Piece.fromCode(code));
                 }
             }
         }
@@ -168,6 +169,7 @@ public class JsonFileRoomRepository implements RoomRepository {
                         sm.capturedType() != null
                                 ? new Piece(PieceType.valueOf(sm.capturedType()), PieceColor.valueOf(sm.capturedColor()))
                                 : null,
+                        sm.promotion() != null ? PieceType.valueOf(sm.promotion()) : null,
                         Instant.parse(sm.timestamp())
                 ))
                 .toList();
@@ -186,22 +188,8 @@ public class JsonFileRoomRepository implements RoomRepository {
         return Room.restore(stored.id(), stored.inviteCode(), white, black, game);
     }
 
-    private Piece parsePieceCode(String code) {
-        PieceColor color = (code.charAt(0) == 'w') ? PieceColor.WHITE : PieceColor.BLACK;
-        PieceType type = switch (code.substring(1)) {
-            case "K" -> PieceType.KING;
-            case "Q" -> PieceType.QUEEN;
-            case "R" -> PieceType.ROOK;
-            case "B" -> PieceType.BISHOP;
-            case "N" -> PieceType.KNIGHT;
-            case "P" -> PieceType.PAWN;
-            default -> throw new IllegalArgumentException("Unknown piece code: " + code);
-        };
-        return new Piece(type, color);
-    }
-
     private record StoredRoom(String id, String inviteCode, StoredUser whitePlayer, StoredUser blackPlayer, StoredGame game) {}
     private record StoredUser(String id, String username) {}
     private record StoredGame(String id, String[][] board, List<StoredMove> moves, String createdAt, String currentTurn, String status, String result, String winner) {}
-    private record StoredMove(String from, String to, String movedType, String movedColor, String capturedType, String capturedColor, String timestamp) {}
+    private record StoredMove(String from, String to, String movedType, String movedColor, String capturedType, String capturedColor, String promotion, String timestamp) {}
 }

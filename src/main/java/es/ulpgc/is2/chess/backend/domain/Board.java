@@ -88,6 +88,13 @@ public class Board implements Iterable<Position> {
         }
     }
 
+    public void apply(Move move) {
+        movePiece(move.from(), move.to());
+        if (move.promotion() != null) {
+            setPiece(move.to(), new Piece(move.promotion(), move.movedPiece().color()));
+        }
+    }
+
     private void moveCastlingRook(Position kingFrom, Position kingTo) {
         boolean kingside = kingTo.col() > kingFrom.col();
         Position rookFrom = new Position(kingFrom.row(), kingside ? 7 : 0);

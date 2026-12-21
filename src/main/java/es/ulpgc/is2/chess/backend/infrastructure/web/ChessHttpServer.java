@@ -101,7 +101,7 @@ public class ChessHttpServer {
                 if (segments.length == 2 && "moves".equals(segments[1])) {
                     if ("POST".equalsIgnoreCase(method)) {
                         MakeMoveRequest req = readJson(exchange, MakeMoveRequest.class);
-                        RoomStateDto updated = gamePlay.makeMove(segments[0], req.playerId(), req.from(), req.to());
+                        RoomStateDto updated = gamePlay.makeMove(segments[0], req.playerId(), req.from(), req.to(), req.promotion());
                         sendJson(exchange, 200, updated);
                         return;
                     }
@@ -143,5 +143,5 @@ public class ChessHttpServer {
 
     private record CreateRoomRequest(String username) {}
     private record JoinRoomRequest(String inviteCode, String username) {}
-    private record MakeMoveRequest(String playerId, String from, String to) {}
+    private record MakeMoveRequest(String playerId, String from, String to, String promotion) {}
 }

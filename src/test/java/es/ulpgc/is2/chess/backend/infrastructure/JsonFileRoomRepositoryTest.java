@@ -24,8 +24,8 @@ class JsonFileRoomRepositoryTest {
         ChessRoomService firstServerInstance = new ChessRoomService(new JsonFileRoomRepository(storageFile));
         PlayerSessionDto host = firstServerInstance.createRoom("Laura");
         PlayerSessionDto guest = firstServerInstance.joinRoomByCode(host.room().inviteCode(), "Marcos");
-        firstServerInstance.makeMove(host.room().roomId(), host.playerId(), "e2", "e4");
-        firstServerInstance.makeMove(host.room().roomId(), guest.playerId(), "c7", "c5");
+        firstServerInstance.makeMove(host.room().roomId(), host.playerId(), "e2", "e4", null);
+        firstServerInstance.makeMove(host.room().roomId(), guest.playerId(), "c7", "c5", null);
 
         // Segunda sesión del servidor: nuevo repositorio leyendo el mismo archivo JSON
         ChessRoomService restartedServerInstance = new ChessRoomService(new JsonFileRoomRepository(storageFile));
