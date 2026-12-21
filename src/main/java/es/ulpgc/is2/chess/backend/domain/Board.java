@@ -83,6 +83,17 @@ public class Board implements Iterable<Position> {
                 .orElseThrow(() -> new IllegalArgumentException("No piece at " + from.toAlgebraic()));
         removePiece(from);
         setPiece(to, piece);
+        if (piece.type() == PieceType.KING && Math.abs(to.col() - from.col()) == 2) {
+            moveCastlingRook(from, to);
+        }
+    }
+
+    private void moveCastlingRook(Position kingFrom, Position kingTo) {
+        boolean kingside = kingTo.col() > kingFrom.col();
+        Position rookFrom = new Position(kingFrom.row(), kingside ? 7 : 0);
+        Position rookTo = new Position(kingFrom.row(), kingside ? kingTo.col() - 1 : kingTo.col() + 1);
+        setPiece(rookTo, squares[rookFrom.row()][rookFrom.col()]);
+        removePiece(rookFrom);
     }
 
     public boolean isPathClear(Position from, Position to) {

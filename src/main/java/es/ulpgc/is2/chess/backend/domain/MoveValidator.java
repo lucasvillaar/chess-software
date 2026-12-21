@@ -5,7 +5,8 @@ import java.util.List;
 public class MoveValidator {
     private final AttackDetector attackDetector = new AttackDetector();
     private final List<MoveRule> rules = List.of(
-            new BasicMovementRule(attackDetector)
+            new BasicMovementRule(attackDetector),
+            new CastlingRule(attackDetector)
     );
 
     public boolean isValidMove(Board board, List<Move> history, Position from, Position to, PieceColor currentTurn) {
