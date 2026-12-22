@@ -16,6 +16,7 @@ class RoomListPanel extends JPanel {
     private final JList<ClientRoomState> roomList = new JList<>(roomsModel);
     private final JLabel statusLabel = new JLabel(" ");
     private final JButton joinButton = new JButton("Unirse a la sala");
+    private final JButton replayButton = new JButton("Ver partida");
     private final Timer refreshTimer = new Timer(REFRESH_MILLIS, e -> refresh());
 
     RoomListPanel(BrowseGamesUseCase games, Consumer<String> onJoinCode) {
@@ -28,8 +29,11 @@ class RoomListPanel extends JPanel {
         roomList.addListSelectionListener(e -> updateButtons());
         joinButton.addActionListener(e -> onJoinCode.accept(roomList.getSelectedValue().inviteCode()));
 
+        replayButton.addActionListener(e -> openReplay(roomList.getSelectedValue().roomId()));
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(statusLabel);
+        buttons.add(replayButton);
         buttons.add(joinButton);
 
         add(new JScrollPane(roomList), BorderLayout.CENTER);
@@ -50,6 +54,12 @@ class RoomListPanel extends JPanel {
         AsyncTask.run(games::listRooms, this::show, statusLabel::setText);
     }
 
+    private void openReplay(String roomId) {
+        AsyncTask.run(() -> games.openReplay(roomId),
+                replay -> new ReplayDialog(SwingUtilities.getWindowAncestor(this), replay).setVisible(true),
+                statusLabel::setText);
+    }
+
     private void show(List<ClientRoomState> rooms) {
         ClientRoomState selected = roomList.getSelectedValue();
         statusLabel.setText(rooms.isEmpty() ? "Todavía no hay salas" : " ");
@@ -66,6 +76,7 @@ class RoomListPanel extends JPanel {
     private void updateButtons() {
         ClientRoomState selected = roomList.getSelectedValue();
         joinButton.setEnabled(selected != null && selected.isWaiting());
+        replayButton.setEnabled(selected != null && !selected.moves().isEmpty());
     }
 
     private static class RoomRenderer extends DefaultListCellRenderer {
