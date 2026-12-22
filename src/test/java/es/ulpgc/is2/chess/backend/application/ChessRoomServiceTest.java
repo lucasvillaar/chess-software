@@ -9,6 +9,10 @@ import es.ulpgc.is2.chess.backend.infrastructure.persistence.InMemoryRoomReposit
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChessRoomServiceTest {
@@ -85,5 +89,23 @@ class ChessRoomServiceTest {
         assertEquals("wP", history.positions().getFirst()[6][4]);
         assertEquals("", history.positions().getLast()[6][4]);
         assertEquals("wP", history.positions().getLast()[4][4]);
+    }
+
+    @Test
+    void shouldLetOnlyOneGuestJoinWhenSeveralTryAtOnce() {
+        String code = service.createRoom("Carlos").room().inviteCode();
+        AtomicInteger joined = new AtomicInteger();
+
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 50; i++) {
+                String guest = "Guest" + i;
+                executor.submit(() -> {
+                    service.joinRoomByCode(code, guest);
+                    joined.incrementAndGet();
+                });
+            }
+        }
+
+        assertEquals(1, joined.get());
     }
 }

@@ -12,6 +12,11 @@ import es.ulpgc.is2.chess.backend.domain.*;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Rooms are mutable and shared between requests, so every use case runs in
+ * mutual exclusion: two guests cannot take the same seat and a room is never
+ * read or persisted halfway through a move.
+ */
 public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase, GameHistoryUseCase {
     private final RoomRepository roomRepository;
 
@@ -20,7 +25,7 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
     }
 
     @Override
-    public PlayerSessionDto createRoom(String hostUsername) {
+    public synchronized PlayerSessionDto createRoom(String hostUsername) {
         User host = User.create(hostUsername);
         Room room = Room.createWithHost(host);
         roomRepository.save(room);
@@ -28,7 +33,7 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
     }
 
     @Override
-    public PlayerSessionDto joinRoomByCode(String inviteCode, String guestUsername) {
+    public synchronized PlayerSessionDto joinRoomByCode(String inviteCode, String guestUsername) {
         if (inviteCode == null || inviteCode.isBlank()) {
             throw new DomainException("Invite code is required");
         }
@@ -42,7 +47,7 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
     }
 
     @Override
-    public RoomStateDto makeMove(String roomId, String playerId, String fromAlgebraic, String toAlgebraic, String promotion) {
+    public synchronized RoomStateDto makeMove(String roomId, String playerId, String fromAlgebraic, String toAlgebraic, String promotion) {
         Room room = findRoomOrThrow(roomId);
         Position from = Position.fromAlgebraic(fromAlgebraic);
         Position to = Position.fromAlgebraic(toAlgebraic);
@@ -53,7 +58,7 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
     }
 
     @Override
-    public RoomStateDto resign(String roomId, String playerId) {
+    public synchronized RoomStateDto resign(String roomId, String playerId) {
         Room room = findRoomOrThrow(roomId);
         room.resign(playerId);
         roomRepository.save(room);
@@ -61,17 +66,17 @@ public class ChessRoomService implements RoomManagementUseCase, GamePlayUseCase,
     }
 
     @Override
-    public RoomStateDto getRoomState(String roomId) {
+    public synchronized RoomStateDto getRoomState(String roomId) {
         return RoomStateDto.fromDomain(findRoomOrThrow(roomId));
     }
 
     @Override
-    public GameHistoryDto getHistory(String roomId) {
+    public synchronized GameHistoryDto getHistory(String roomId) {
         return GameHistoryDto.fromDomain(findRoomOrThrow(roomId));
     }
 
     @Override
-    public List<RoomStateDto> listAllRooms() {
+    public synchronized List<RoomStateDto> listAllRooms() {
         return roomRepository.findAll().stream()
                 .map(RoomStateDto::fromDomain)
                 .toList();
