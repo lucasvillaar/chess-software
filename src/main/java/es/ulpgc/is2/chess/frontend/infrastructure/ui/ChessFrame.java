@@ -165,7 +165,7 @@ public class ChessFrame extends JFrame {
             return;
         }
         runAsync(
-                () -> gateway.sendMove(session.room().roomId(), session.playerId(), from, to),
+                () -> gateway.sendMove(session.room().roomId(), session.playerId(), from, to, null),
                 updatedRoom -> {
                     session = new ClientPlayerSession(
                             session.playerId(),

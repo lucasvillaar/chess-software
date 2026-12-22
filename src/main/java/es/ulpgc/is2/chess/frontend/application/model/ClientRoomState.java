@@ -9,7 +9,17 @@ public record ClientRoomState(
         String blackPlayer,
         String status,
         String currentTurn,
+        boolean check,
+        String result,
         String winner,
         String[][] board,
         List<ClientMove> moves
-) {}
+) {
+    public boolean isWaiting() {
+        return "WAITING_FOR_PLAYER".equals(status);
+    }
+
+    public boolean isFinished() {
+        return "FINISHED".equals(status);
+    }
+}
