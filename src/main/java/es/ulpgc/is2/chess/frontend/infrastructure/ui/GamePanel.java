@@ -41,6 +41,7 @@ class GamePanel extends JPanel {
     }
 
     void open(ClientPlayerSession session) {
+        movesModel.clear();
         show(session);
         if (!session.room().isFinished()) {
             pollingTimer.start();

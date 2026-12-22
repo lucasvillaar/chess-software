@@ -1,6 +1,7 @@
 package es.ulpgc.is2.chess.frontend.infrastructure.ui;
 
 import es.ulpgc.is2.chess.frontend.application.model.ClientPlayerSession;
+import es.ulpgc.is2.chess.frontend.application.port.in.BrowseGamesUseCase;
 import es.ulpgc.is2.chess.frontend.application.port.in.PlayGameUseCase;
 
 import javax.swing.*;
@@ -15,20 +16,30 @@ class LobbyPanel extends JPanel {
     private final JTextField usernameField = new JTextField("Jugador1", 15);
     private final JTextField inviteCodeField = new JTextField(10);
     private final JLabel statusLabel = new JLabel(" ", SwingConstants.CENTER);
+    private final RoomListPanel roomListPanel;
 
-    LobbyPanel(PlayGameUseCase game, Consumer<ClientPlayerSession> onEnterRoom) {
+    LobbyPanel(PlayGameUseCase game, BrowseGamesUseCase games, Consumer<ClientPlayerSession> onEnterRoom) {
         super(new BorderLayout(12, 12));
         this.game = game;
         this.onEnterRoom = onEnterRoom;
+        this.roomListPanel = new RoomListPanel(games, this::joinRoom);
         setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
 
         JLabel title = new JLabel("Ajedrez Multijugador por Salas", SwingConstants.CENTER);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
         statusLabel.setForeground(new Color(180, 30, 30));
 
+        JPanel center = new JPanel(new BorderLayout(12, 12));
+        center.add(buildAccessForm(), BorderLayout.NORTH);
+        center.add(roomListPanel, BorderLayout.CENTER);
+
         add(title, BorderLayout.NORTH);
-        add(buildAccessForm(), BorderLayout.CENTER);
+        add(center, BorderLayout.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
+    }
+
+    void open() {
+        roomListPanel.startRefreshing();
     }
 
     private JPanel buildAccessForm() {
@@ -64,7 +75,10 @@ class LobbyPanel extends JPanel {
         statusLabel.setText(progress);
         AsyncTask.run(action, session -> {
             statusLabel.setText(" ");
-            session.ifPresent(onEnterRoom);
+            session.ifPresent(entered -> {
+                roomListPanel.stopRefreshing();
+                onEnterRoom.accept(entered);
+            });
         }, statusLabel::setText);
     }
 }

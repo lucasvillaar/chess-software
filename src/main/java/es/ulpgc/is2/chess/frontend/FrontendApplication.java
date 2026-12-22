@@ -1,6 +1,7 @@
 package es.ulpgc.is2.chess.frontend;
 
 import es.ulpgc.is2.chess.frontend.application.port.out.ChessServerGateway;
+import es.ulpgc.is2.chess.frontend.application.service.BrowseGamesService;
 import es.ulpgc.is2.chess.frontend.application.service.PlayGameService;
 import es.ulpgc.is2.chess.frontend.infrastructure.http.HttpChessServerGateway;
 import es.ulpgc.is2.chess.frontend.infrastructure.ui.ChessFrame;
@@ -19,7 +20,7 @@ public class FrontendApplication {
             } catch (Exception ignored) {
             }
             ChessServerGateway gateway = new HttpChessServerGateway(serverUrl);
-            ChessFrame frame = new ChessFrame(new PlayGameService(gateway));
+            ChessFrame frame = new ChessFrame(new PlayGameService(gateway), new BrowseGamesService(gateway));
             frame.setVisible(true);
         });
     }

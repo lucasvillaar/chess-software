@@ -1,6 +1,7 @@
 package es.ulpgc.is2.chess.frontend.infrastructure.ui;
 
 import es.ulpgc.is2.chess.frontend.application.model.ClientPlayerSession;
+import es.ulpgc.is2.chess.frontend.application.port.in.BrowseGamesUseCase;
 import es.ulpgc.is2.chess.frontend.application.port.in.PlayGameUseCase;
 
 import javax.swing.*;
@@ -15,9 +16,9 @@ public class ChessFrame extends JFrame {
     private final LobbyPanel lobbyPanel;
     private final GamePanel gamePanel;
 
-    public ChessFrame(PlayGameUseCase game) {
+    public ChessFrame(PlayGameUseCase game, BrowseGamesUseCase games) {
         super("Chess Software — ULPGC IS2");
-        this.lobbyPanel = new LobbyPanel(game, this::showGame);
+        this.lobbyPanel = new LobbyPanel(game, games, this::showGame);
         this.gamePanel = new GamePanel(game, this::showLobby);
 
         rootContainer.add(lobbyPanel, LOBBY);
@@ -33,6 +34,7 @@ public class ChessFrame extends JFrame {
 
     private void showLobby() {
         cardLayout.show(rootContainer, LOBBY);
+        lobbyPanel.open();
     }
 
     private void showGame(ClientPlayerSession session) {
