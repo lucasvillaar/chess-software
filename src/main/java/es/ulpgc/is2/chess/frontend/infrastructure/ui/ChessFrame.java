@@ -201,6 +201,7 @@ public class ChessFrame extends JFrame {
     private void applyRoomState(ClientRoomState room) {
         boolean isBlack = "BLACK".equalsIgnoreCase(session.assignedColor());
         boardPanel.updateBoard(room.board(), isBlack);
+        boardPanel.setPlayableColor(isBlack ? "b" : "w");
 
         String opponent = isBlack
                 ? room.whitePlayer()

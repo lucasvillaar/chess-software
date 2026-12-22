@@ -2,12 +2,14 @@ package es.ulpgc.is2.chess.frontend.infrastructure.ui;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 public class ChessBoardPanel extends JPanel {
     private static final Color LIGHT_SQUARE = new Color(240, 217, 181);
     private static final Color DARK_SQUARE = new Color(181, 136, 99);
     private static final Color SELECTED_SQUARE = new Color(246, 246, 105);
+    private static final Color LAST_MOVE_SQUARE = new Color(205, 210, 106);
 
     private final JButton[][] squareButtons = new JButton[8][8];
     private final BiConsumer<String, String> onMoveAttempt;
@@ -15,6 +17,8 @@ public class ChessBoardPanel extends JPanel {
     private String[][] currentBoard = new String[8][8];
     private boolean flippedForBlack = false;
     private String selectedSquare = null;
+    private String playableColor = null;
+    private Set<String> lastMoveSquares = Set.of();
 
     public ChessBoardPanel(BiConsumer<String, String> onMoveAttempt) {
         this.onMoveAttempt = onMoveAttempt;
@@ -35,7 +39,7 @@ public class ChessBoardPanel extends JPanel {
                 btn.setMargin(new Insets(0, 0, 0, 0));
                 btn.setFocusPainted(false);
                 btn.setBorderPainted(false);
-                btn.setContentAreaFilled(true);
+                btn.setContentAreaFilled(false);
                 btn.setOpaque(true);
                 btn.addActionListener(e -> handleSquareClick(r, c));
                 squareButtons[visualRow][visualCol] = btn;
@@ -52,8 +56,17 @@ public class ChessBoardPanel extends JPanel {
         refreshView();
     }
 
-    public void clearSelection() {
-        this.selectedSquare = null;
+    /** Only pieces of this color ("w" or "b") can be selected; null makes the board read-only. */
+    public void setPlayableColor(String color) {
+        this.playableColor = color;
+        if (color == null) {
+            this.selectedSquare = null;
+        }
+        refreshView();
+    }
+
+    public void highlightLastMove(Set<String> squares) {
+        this.lastMoveSquares = squares;
         refreshView();
     }
 
@@ -62,18 +75,12 @@ public class ChessBoardPanel extends JPanel {
         int boardCol = flippedForBlack ? 7 - visualCol : visualCol;
         String clickedAlgebraic = toAlgebraic(boardRow, boardCol);
 
-        if (selectedSquare == null) {
-            String pieceCode = currentBoard[boardRow][boardCol];
-            if (pieceCode != null && !pieceCode.isBlank()) {
-                selectedSquare = clickedAlgebraic;
-                refreshView();
-            }
+        if (isPlayable(currentBoard[boardRow][boardCol])) {
+            selectedSquare = clickedAlgebraic.equals(selectedSquare) ? null : clickedAlgebraic;
+            refreshView();
             return;
         }
-
-        if (selectedSquare.equals(clickedAlgebraic)) {
-            selectedSquare = null;
-            refreshView();
+        if (selectedSquare == null) {
             return;
         }
 
@@ -81,6 +88,10 @@ public class ChessBoardPanel extends JPanel {
         selectedSquare = null;
         refreshView();
         onMoveAttempt.accept(from, clickedAlgebraic);
+    }
+
+    private boolean isPlayable(String pieceCode) {
+        return playableColor != null && pieceCode != null && pieceCode.startsWith(playableColor);
     }
 
     private void refreshView() {
@@ -94,6 +105,8 @@ public class ChessBoardPanel extends JPanel {
                 boolean isLight = (boardRow + boardCol) % 2 == 0;
                 if (algebraic.equals(selectedSquare)) {
                     btn.setBackground(SELECTED_SQUARE);
+                } else if (lastMoveSquares.contains(algebraic)) {
+                    btn.setBackground(LAST_MOVE_SQUARE);
                 } else {
                     btn.setBackground(isLight ? LIGHT_SQUARE : DARK_SQUARE);
                 }
